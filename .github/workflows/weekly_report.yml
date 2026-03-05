@@ -1,0 +1,53 @@
+name: Weekly Pipeline Report
+
+on:
+  schedule:
+    # Run at 8:00 AM Central Time (14:00 UTC) every Monday
+    - cron: '0 14 * * 1'
+  workflow_dispatch:  # Allow manual trigger
+
+permissions:
+  issues: write
+
+jobs:
+  weekly-report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -e .
+
+      - name: Download database artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: cre-database
+          path: data/
+        continue-on-error: true  # First run won't have artifact
+
+      - name: Generate weekly report
+        run: python scripts/weekly_report.py
+
+      - name: Create GitHub Issue with report
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f weekly_report.txt ]; then
+            BODY=$(cat weekly_report.txt)
+            gh issue create \
+              --title "Weekly Report - $(date +%Y-%m-%d)" \
+              --body "$BODY" \
+              --label "report,weekly"
+          fi
+
+      - name: Upload database artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cre-database
+          path: data/cre_automation.db
+          retention-days: 90

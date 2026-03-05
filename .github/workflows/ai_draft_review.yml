@@ -1,0 +1,74 @@
+name: AI Communication Draft & Review
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft_type:
+        description: 'Type of communication to draft'
+        required: true
+        type: choice
+        options:
+          - cold_outreach
+          - follow_up_tour
+          - listing_proposal
+          - market_update
+          - lease_renewal
+          - new_listing
+          - thank_you_closing
+      contact_id:
+        description: 'Contact ID from CRM database'
+        required: true
+        type: number
+      property_id:
+        description: 'Property ID (if applicable)'
+        required: false
+        type: number
+      additional_context:
+        description: 'Additional context for the AI draft'
+        required: false
+        type: string
+
+permissions:
+  issues: write
+
+jobs:
+  draft-communication:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -e .
+
+      - name: Download database
+        uses: actions/download-artifact@v4
+        with:
+          name: cre-database
+          path: data/
+        continue-on-error: true
+
+      - name: Generate AI draft
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          DRAFT_TYPE: ${{ inputs.draft_type }}
+          CONTACT_ID: ${{ inputs.contact_id }}
+          PROPERTY_ID: ${{ inputs.property_id }}
+          ADDITIONAL_CONTEXT: ${{ inputs.additional_context }}
+        run: python scripts/generate_draft.py
+
+      - name: Create review issue (Human-in-the-Loop)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f draft_output.txt ]; then
+            BODY=$(cat draft_output.txt)
+            gh issue create \
+              --title "REVIEW: AI Draft - ${{ inputs.draft_type }} (Contact #${{ inputs.contact_id }})" \
+              --body "$BODY" \
+              --label "ai-draft,needs-review,human-in-the-loop"
+          fi

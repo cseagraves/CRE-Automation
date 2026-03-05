@@ -1,0 +1,50 @@
+name: Daily Follow-up Reminders
+
+on:
+  schedule:
+    # Run at 7:00 AM Central Time (13:00 UTC) every weekday
+    - cron: '0 13 * * 1-5'
+  workflow_dispatch:  # Allow manual trigger
+
+permissions:
+  issues: write
+
+jobs:
+  daily-followups:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -e .
+
+      - name: Generate follow-up reminders
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: python scripts/daily_followups.py
+
+      - name: Create GitHub Issue with follow-ups
+        if: ${{ hashFiles('follow_up_report.txt') != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f follow_up_report.txt ]; then
+            BODY=$(cat follow_up_report.txt)
+            gh issue create \
+              --title "Daily Follow-ups - $(date +%Y-%m-%d)" \
+              --body "$BODY" \
+              --label "follow-up,daily"
+          fi
+
+      - name: Upload report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-followup-${{ github.run_number }}
+          path: follow_up_report.txt
+          retention-days: 30
