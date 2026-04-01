@@ -32,6 +32,7 @@ from cre_automation.communications import (
     approve_communication,
     generate_ai_draft,
     get_communications_for_contact,
+    get_llm_api_key,
     get_pending_communications,
     get_recent_communications,
     get_template,
@@ -484,12 +485,43 @@ class TestParseAiResponse:
         assert "Dear Mr. Thornton" in parsed["body"]
 
 
+def _clear_llm_api_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ensure no LLM key is visible (OpenRouter preferred, OpenAI legacy)."""
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+
+class TestGetLlmApiKey:
+    def test_prefers_openrouter_over_openai(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+        monkeypatch.setenv("OPENAI_API_KEY", "sk-openai-test")
+        assert get_llm_api_key() == "sk-or-test"
+
+    def test_falls_back_to_openai_key(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+        monkeypatch.setenv("OPENAI_API_KEY", "sk-openai-legacy")
+        assert get_llm_api_key() == "sk-openai-legacy"
+
+    def test_returns_none_when_unset(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        _clear_llm_api_keys(monkeypatch)
+        assert get_llm_api_key() is None
+
+    def test_strips_whitespace(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("OPENROUTER_API_KEY", "  sk-or  ")
+        assert get_llm_api_key() == "sk-or"
+
+    def test_whitespace_only_treated_as_unset(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("OPENROUTER_API_KEY", "   \t  ")
+        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+        assert get_llm_api_key() is None
+
+
 class TestGenerateAiDraft:
     def test_generate_ai_draft_no_api_key(
         self, session, owner_contact, warehouse_property, monkeypatch
     ):
-        """Without OPENAI_API_KEY, falls back to template rendering."""
-        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+        """Without LLM API keys, falls back to template rendering."""
+        _clear_llm_api_keys(monkeypatch)
         comm = generate_ai_draft(
             session,
             template_name="cold_outreach_owner",
@@ -506,7 +538,7 @@ class TestGenerateAiDraft:
         self, session, owner_contact, warehouse_property, monkeypatch
     ):
         """The draft is persisted and has an id after flush."""
-        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+        _clear_llm_api_keys(monkeypatch)
         comm = generate_ai_draft(
             session,
             template_name="cold_outreach_owner",
@@ -523,7 +555,7 @@ class TestGenerateAiDraft:
         self, session, investor_contact, monkeypatch
     ):
         """Status is pending_review on creation."""
-        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+        _clear_llm_api_keys(monkeypatch)
         comm = generate_ai_draft(
             session,
             template_name="market_update_investor",

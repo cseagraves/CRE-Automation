@@ -8,12 +8,12 @@ on:
         required: true
         type: choice
         options:
-          - cold_outreach
+          - cold_outreach_owner
           - follow_up_tour
           - listing_proposal
-          - market_update
-          - lease_renewal
-          - new_listing
+          - market_update_investor
+          - lease_renewal_reminder
+          - new_listing_announcement
           - thank_you_closing
       contact_id:
         description: 'Contact ID from CRM database'
@@ -54,7 +54,7 @@ jobs:
 
       - name: Generate AI draft
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           DRAFT_TYPE: ${{ inputs.draft_type }}
           CONTACT_ID: ${{ inputs.contact_id }}
           PROPERTY_ID: ${{ inputs.property_id }}

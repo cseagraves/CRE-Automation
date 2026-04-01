@@ -26,7 +26,10 @@ from cre_automation.models import (
 # ---------------------------------------------------------------------------
 
 DEFAULT_BROKER_NAME: str = "Your Name"
-DEFAULT_AI_MODEL: str = "gpt-4o-mini"
+# OpenRouter model slug (see https://openrouter.ai/models)
+DEFAULT_AI_MODEL: str = "openai/gpt-4o-mini"
+
+OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
 
 
 # ---------------------------------------------------------------------------
@@ -339,6 +342,34 @@ def _parse_ai_response(response_text: str) -> dict[str, str]:
     return {"subject": subject, "body": body}
 
 
+def get_llm_api_key() -> Optional[str]:
+    """Resolve API key for routed LLM calls.
+
+    Prefers ``OPENROUTER_API_KEY``; falls back to ``OPENAI_API_KEY`` for
+    backward compatibility during migration.
+    """
+    key = os.environ.get("OPENROUTER_API_KEY") or os.environ.get("OPENAI_API_KEY")
+    if not key:
+        return None
+    stripped = key.strip()
+    return stripped if stripped else None
+
+
+def _build_openrouter_default_headers() -> dict[str, str]:
+    """Optional OpenRouter attribution headers (dashboard / rankings)."""
+    headers: dict[str, str] = {}
+    referer = os.environ.get("OPENROUTER_HTTP_REFERER", "").strip()
+    title = os.environ.get("OPENROUTER_APP_TITLE", "").strip()
+    categories = os.environ.get("OPENROUTER_APP_CATEGORIES", "").strip()
+    if referer:
+        headers["HTTP-Referer"] = referer
+    if title:
+        headers["X-Title"] = title
+    if categories:
+        headers["X-OpenRouter-Categories"] = categories
+    return headers
+
+
 def generate_ai_draft(
     session: Session,
     template_name: str,
@@ -351,9 +382,10 @@ def generate_ai_draft(
 ) -> Communication:
     """Generate an AI-drafted communication and save it for review.
 
-    Uses the OpenAI-compatible API to produce a personalised email draft.  If
-    the ``OPENAI_API_KEY`` environment variable is not set, the function falls
-    back to filling in the matching template with available data.
+    Uses OpenRouter via the OpenAI-compatible HTTP API (``openai`` Python
+    client with ``base_url`` set to OpenRouter). If neither
+    ``OPENROUTER_API_KEY`` nor (legacy) ``OPENAI_API_KEY`` is set, falls back
+    to filling in the matching template with available data.
 
     The resulting :class:`Communication` is persisted with
     ``approval_status='pending_review'`` so the broker can review it before
@@ -367,13 +399,13 @@ def generate_ai_draft(
         deal: Optional deal related to the communication.
         additional_context: Free-text extra context for the AI prompt.
         broker_name: Name to use in the email signature.
-        ai_model: OpenAI model identifier.
+        ai_model: OpenRouter model identifier (e.g. ``openai/gpt-4o-mini``).
 
     Returns:
         The newly created :class:`Communication` instance (already added to the
         session and flushed so that ``comm.id`` is available).
     """
-    api_key = os.environ.get("OPENAI_API_KEY")
+    api_key = get_llm_api_key()
 
     if api_key:
         subject, body, ai_generated = _generate_with_ai(
@@ -430,7 +462,7 @@ def _generate_with_ai(
     ai_model: str,
     api_key: str,
 ) -> tuple[str, str, bool]:
-    """Call the OpenAI API and return (subject, body, ai_generated).
+    """Call OpenRouter (OpenAI-compatible chat completions) and return content.
 
     If the API call fails for any reason the function falls back to template
     rendering so the broker always gets a usable draft.
@@ -438,7 +470,12 @@ def _generate_with_ai(
     try:
         from openai import OpenAI  # type: ignore[import-untyped]
 
-        client = OpenAI(api_key=api_key)
+        default_headers = _build_openrouter_default_headers()
+        client = OpenAI(
+            base_url=OPENROUTER_BASE_URL,
+            api_key=api_key,
+            default_headers=default_headers or None,
+        )
 
         prompt = _build_ai_prompt(
             template_name=template_name,

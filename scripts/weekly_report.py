@@ -9,18 +9,27 @@ Used by the weekly GitHub Actions workflow.
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+_SRC = os.path.join(os.path.dirname(__file__), "..", "src")
+sys.path.insert(0, _SRC)
 
-from cre_automation.models import init_db
+from cre_automation.env_support import (  # noqa: E402
+    ensure_database_parent_dir,
+    load_dotenv_from_project_root,
+)
+from cre_automation.models import init_db  # noqa: E402
+
+load_dotenv_from_project_root()
 from cre_automation.reporting import generate_weekly_report, format_report_text
 
 
 def main():
-    db_path = os.environ.get("CRE_DB_PATH", "data/cre_automation.db")
-    if not os.path.exists(db_path):
-        print("No database found. Skipping report generation.")
-        return
-
+    db_path = os.path.abspath(
+        os.environ.get(
+            "CRE_DB_PATH",
+            os.path.join(os.path.dirname(__file__), "..", "data", "cre_automation.db"),
+        )
+    )
+    ensure_database_parent_dir(db_path)
     session = init_db(db_path)
     report = generate_weekly_report(session)
     text = format_report_text(report)

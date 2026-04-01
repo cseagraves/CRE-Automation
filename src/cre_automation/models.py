@@ -287,7 +287,7 @@ class Communication(Base):
 
     # AI-generated with human-in-the-loop
     ai_generated = Column(Boolean, default=False)
-    ai_model = Column(String(50))
+    ai_model = Column(String(128))
     ai_prompt = Column(Text)
     approval_status = Column(
         String(20), default=CommApprovalStatus.DRAFT.value

@@ -1,21 +1,38 @@
 #!/usr/bin/env python3
 """Generate AI-drafted communication for broker review.
 
-Creates a draft email/message using AI, saves it for human review.
-Used by the AI draft GitHub Actions workflow.
+Creates a draft email/message via OpenRouter (see ``OPENROUTER_API_KEY``), saves
+output for human review. Used by the AI draft GitHub Actions workflow.
+
+Environment: ``CRE_DB_PATH``, ``CONTACT_ID``, ``DRAFT_TYPE`` (template key),
+optional ``PROPERTY_ID``, ``ADDITIONAL_CONTEXT``.
 """
 
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+_SRC = os.path.join(os.path.dirname(__file__), "..", "src")
+sys.path.insert(0, _SRC)
 
-from cre_automation.models import init_db, Contact, Property
-from cre_automation.communications import generate_ai_draft, get_template
+from cre_automation.env_support import (  # noqa: E402
+    ensure_database_parent_dir,
+    load_dotenv_from_project_root,
+)
+from cre_automation.models import init_db, Contact, Property  # noqa: E402
+
+load_dotenv_from_project_root()
+
+from cre_automation.communications import generate_ai_draft  # noqa: E402
 
 
 def main():
-    db_path = os.environ.get("CRE_DB_PATH", "data/cre_automation.db")
+    db_path = os.path.abspath(
+        os.environ.get(
+            "CRE_DB_PATH",
+            os.path.join(os.path.dirname(__file__), "..", "data", "cre_automation.db"),
+        )
+    )
+    ensure_database_parent_dir(db_path)
     draft_type = os.environ.get("DRAFT_TYPE", "cold_outreach_owner")
     contact_id = os.environ.get("CONTACT_ID")
     property_id = os.environ.get("PROPERTY_ID")

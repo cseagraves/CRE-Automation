@@ -24,7 +24,9 @@ pytest tests/ -k "test_name" -v
 # Tests with coverage
 pytest tests/ --cov=cre_automation --cov-report=term-missing
 
-# Run scripts (require CRE_DB_PATH env var or default data/cre_automation.db)
+# Local demo: seed DB, preflight, then scripts (.env auto-loaded from repo root)
+python scripts/seed_demo.py
+python scripts/demo_check.py
 python scripts/daily_followups.py
 python scripts/weekly_report.py
 CONTACT_ID=1 python scripts/generate_draft.py
@@ -39,11 +41,11 @@ CONTACT_ID=1 python scripts/generate_draft.py
 - `models.py` — SQLAlchemy ORM models (Contact, Property, Deal, Activity, Communication, CompSale, MarketSnapshot) with enums for all domain types. Also provides `init_db()` which creates tables and returns a session. All models share a single `Base`.
 - `leads.py` — Lead scoring (0-100 composite score from recency, activity volume, deal-stage progression, contact type), follow-up management, pipeline summary, and lead prioritization. Score thresholds: HOT >= 70, WARM >= 40.
 - `deals.py` — Deal lifecycle with enforced forward-only stage transitions, tiered lease commission calculator (6%/3%/1.5% tiers scaled by rate), sale commissions, cooperation splits, pipeline analytics, and commission forecasting by month/quarter.
-- `communications.py` — 7 email templates for CRE scenarios (cold outreach, tour follow-up, listing proposal, market update, lease renewal, new listing, closing thank-you). AI drafting via OpenAI with template fallback when `OPENAI_API_KEY` is unset. Human-in-the-loop approval workflow: DRAFT -> PENDING_REVIEW -> APPROVED -> SENT (or REJECTED).
+- `communications.py` — 7 email templates for CRE scenarios (cold outreach, tour follow-up, listing proposal, market update, lease renewal, new listing, closing thank-you). AI drafting via **OpenRouter** (OpenAI Python client + `base_url` https://openrouter.ai/api/v1) with template fallback when `OPENROUTER_API_KEY` / `OPENAI_API_KEY` is unset. Human-in-the-loop approval workflow: DRAFT -> PENDING_REVIEW -> APPROVED -> SENT (or REJECTED).
 - `market_research.py` — Comparable sale/lease search with filters, valuation helpers (income and comp approaches), market snapshot comparison, vacancy trends, and rent growth calculation. Defines `TULSA_SUBMARKETS` list.
 - `reporting.py` — Activity summaries, pipeline reports, YTD commission tracking (against $1M default goal), contact health reports, listing inventory, and weekly report generation with plain-text formatting.
 
-**Scripts** (`scripts/`): CLI entry points for GitHub Actions workflows — `daily_followups.py`, `weekly_report.py`, `generate_draft.py`. These use `sys.path.insert` to find the package and read config from env vars (`CRE_DB_PATH`, `CONTACT_ID`, `DRAFT_TYPE`, `OPENAI_API_KEY`).
+**Scripts** (`scripts/`): `daily_followups.py`, `weekly_report.py`, `generate_draft.py` (CI entry points), plus `seed_demo.py` and `demo_check.py` for local demos. Each calls `cre_automation.env_support.load_dotenv_from_project_root()` so `.env` at the repo root is loaded (`python-dotenv`). Config: `CRE_DB_PATH`, `CONTACT_ID`, `DRAFT_TYPE`, `OPENROUTER_API_KEY` / optional `OPENAI_API_KEY`.
 
 **CI Workflows** (`.github/workflows/`):
 - `tests.yml` — Runs on push to `main` and `claude/**` branches, plus PRs to `main`.
@@ -55,13 +57,14 @@ CONTACT_ID=1 python scripts/generate_draft.py
 - **Database**: All tests use in-memory SQLite (`create_engine("sqlite://")`) with fresh `Base.metadata.create_all()` per test session. The `init_db()` helper creates tables and returns a session.
 - **Deal stage transitions**: Forward-only enforced by `_validate_stage_transition()`. Any stage can move to CLOSED_LOST. Terminal stages cannot transition further.
 - **Commission tiers**: Lease commissions use a 3-tier structure scaled proportionally from the base rate. The `estimate_deal_commission()` function handles both lease and sale types with single/dual/coop representation modes.
-- **AI fallback**: Communications module gracefully falls back to Jinja2-style template rendering when OpenAI is unavailable, so the system works without API keys.
+- **AI fallback**: Communications module gracefully falls back to Jinja2-style template rendering when no LLM API key is set, so the system works without API keys.
 
 ## Environment Variables
 
 | Variable | Purpose | Default |
 |----------|---------|---------|
 | `CRE_DB_PATH` | SQLite database path | `data/cre_automation.db` |
-| `OPENAI_API_KEY` | AI draft generation | Falls back to templates |
+| `OPENROUTER_API_KEY` | OpenRouter key for AI drafts | Falls back to templates |
+| `OPENAI_API_KEY` | Legacy key if OpenRouter key unset | Falls back to templates |
 | `CONTACT_ID` | Script target contact | Required for `generate_draft.py` |
 | `DRAFT_TYPE` | Email template name | `cold_outreach_owner` |
