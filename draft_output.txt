@@ -1,0 +1,33 @@
+# AI-Generated Communication Draft
+
+**Type:** cold_outreach_owner
+**To:** James Thornton (j.thornton@example.com)
+**Property:** West Tulsa Industrial — Building A - 4821 W 41st St
+**Status:** pending_review
+
+---
+
+**Subject:** Opportunity to Discuss West Tulsa Industrial - Building A
+
+Dear Mr. Thornton,
+
+I hope this message finds you well. My name is [Your Name], and I am a commercial real estate broker specializing in industrial properties in the Tulsa market.
+
+I wanted to reach out regarding your property, West Tulsa Industrial — Building A, located at 4821 W 41st St. With its impressive size of 85,000 SF and competitive asking price of $4,850,000, I believe it presents a valuable opportunity for potential buyers or tenants in our thriving industrial sector.
+
+The demand for warehouse space in Tulsa remains strong, and I would love the chance to discuss how I can assist you in maximizing the value of this asset. If you’re open to a conversation, please let me know a time that works for you.
+
+Thank you, and I look forward to connecting soon!
+
+Best regards,
+
+[Your Name]  
+[Your Phone Number]  
+[Your Email Address]  
+[Your Brokerage Firm's Name]
+
+---
+
+> To approve this draft, comment 'APPROVED' on this issue.
+> To reject, comment 'REJECTED: [your feedback]'.
+> The broker should review and personalize before sending.

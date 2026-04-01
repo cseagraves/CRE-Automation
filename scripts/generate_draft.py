@@ -25,7 +25,7 @@ load_dotenv_from_project_root()
 from cre_automation.communications import generate_ai_draft  # noqa: E402
 
 
-def main():
+def main() -> int:
     db_path = os.path.abspath(
         os.environ.get(
             "CRE_DB_PATH",
@@ -40,57 +40,59 @@ def main():
 
     if not contact_id:
         print("CONTACT_ID is required")
-        sys.exit(1)
+        return 1
 
     session = init_db(db_path)
+    try:
+        contact = session.query(Contact).get(int(contact_id))
+        if not contact:
+            print(f"Contact #{contact_id} not found")
+            return 1
 
-    contact = session.query(Contact).get(int(contact_id))
-    if not contact:
-        print(f"Contact #{contact_id} not found")
-        sys.exit(1)
+        property_obj = None
+        if property_id:
+            property_obj = session.query(Property).get(int(property_id))
 
-    property_obj = None
-    if property_id:
-        property_obj = session.query(Property).get(int(property_id))
+        comm = generate_ai_draft(
+            session=session,
+            template_name=draft_type,
+            contact=contact,
+            property=property_obj,
+            additional_context=additional_context,
+        )
 
-    # Generate draft
-    comm = generate_ai_draft(
-        session=session,
-        template_name=draft_type,
-        contact=contact,
-        property=property_obj,
-        additional_context=additional_context,
-    )
+        lines = []
+        lines.append("# AI-Generated Communication Draft")
+        lines.append("")
+        lines.append(f"**Type:** {draft_type}")
+        lines.append(f"**To:** {contact.full_name} ({contact.email or 'no email'})")
+        if property_obj:
+            lines.append(f"**Property:** {property_obj.name} - {property_obj.address}")
+        lines.append(f"**Status:** {comm.approval_status}")
+        lines.append("")
+        lines.append("---")
+        lines.append("")
+        lines.append(f"**Subject:** {comm.subject}")
+        lines.append("")
+        lines.append(comm.body)
+        lines.append("")
+        lines.append("---")
+        lines.append("")
+        lines.append("> To approve this draft, comment 'APPROVED' on this issue.")
+        lines.append("> To reject, comment 'REJECTED: [your feedback]'.")
+        lines.append("> The broker should review and personalize before sending.")
 
-    lines = []
-    lines.append("# AI-Generated Communication Draft")
-    lines.append("")
-    lines.append(f"**Type:** {draft_type}")
-    lines.append(f"**To:** {contact.full_name} ({contact.email or 'no email'})")
-    if property_obj:
-        lines.append(f"**Property:** {property_obj.name} - {property_obj.address}")
-    lines.append(f"**Status:** {comm.approval_status}")
-    lines.append("")
-    lines.append("---")
-    lines.append("")
-    lines.append(f"**Subject:** {comm.subject}")
-    lines.append("")
-    lines.append(comm.body)
-    lines.append("")
-    lines.append("---")
-    lines.append("")
-    lines.append("> To approve this draft, comment 'APPROVED' on this issue.")
-    lines.append("> To reject, comment 'REJECTED: [your feedback]'.")
-    lines.append("> The broker should review and personalize before sending.")
+        output = "\n".join(lines)
+        print(output)
 
-    output = "\n".join(lines)
-    print(output)
+        with open("draft_output.txt", "w", encoding="utf-8") as f:
+            f.write(output)
 
-    with open("draft_output.txt", "w") as f:
-        f.write(output)
-
-    session.close()
+        session.commit()
+    finally:
+        session.close()
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

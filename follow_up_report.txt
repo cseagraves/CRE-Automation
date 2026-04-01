@@ -1,0 +1,17 @@
+# Daily Follow-up Report - 2026-04-01
+
+## Overdue Follow-ups (2)
+| Contact | Days Overdue | Type | Last Contact |
+|---------|-------------|------|-------------|
+| Robert Chen | 10 | buyer | 2026-02-15 |
+| James Thornton | 0 | owner | 2026-03-27 |
+
+## Today's Follow-ups (2)
+- **James Thornton** (owner) - Thornton Industrial Holdings LLC
+- **Maria Vasquez** (tenant) - Prairie Logistics LLC
+
+## Hot Leads (1)
+- **James Thornton** - Thornton Industrial Holdings LLC - j.thornton@example.com
+
+## Stale Contacts - 30+ Days (1)
+- Robert Chen (45 days since contact)

@@ -1,0 +1,41 @@
+============================================================
+CRE AUTOMATION - WEEKLY BROKER REPORT
+Period: 2026-03-25 to 2026-04-01
+============================================================
+
+ACTIVITY SUMMARY (2 total)
+----------------------------------------
+  tour: 1
+  call: 1
+
+PIPELINE (1 active deals)
+----------------------------------------
+  Total Value: $0.00
+  Weighted Value: $32,400.00
+  property_tour: 1 deals ($0.00)
+
+YTD COMMISSION PROGRESS
+----------------------------------------
+  Closed: $0.00
+  Goal: $1,000,000.00
+  Progress: 0.0%
+  Monthly Run Rate: $0.00
+  Projected Annual: $0.00
+  Status: BEHIND PACE
+
+CONTACT HEALTH
+----------------------------------------
+  Total Active: 3
+  Overdue Follow-ups: 1
+    - Robert Chen (10 days overdue)
+  Stale 30d: 1
+  Stale 60d: 0
+  Stale 90d: 0
+
+LISTING INVENTORY
+----------------------------------------
+  Available: 1
+  Under Contract: 0
+  Total Available SF: 85,000
+
+============================================================
