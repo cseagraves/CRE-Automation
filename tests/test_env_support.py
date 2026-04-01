@@ -2,8 +2,6 @@
 
 from pathlib import Path
 
-import pytest
-
 from cre_automation.env_support import (
     ensure_database_parent_dir,
     project_root,
