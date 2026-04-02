@@ -547,7 +547,7 @@ class TestGenerateAiDraft:
         )
         assert comm.id is not None
         # Verify it was actually saved to the database
-        fetched = session.query(Communication).get(comm.id)
+        fetched = session.get(Communication, comm.id)
         assert fetched is not None
         assert fetched.contact_id == owner_contact.id
 
